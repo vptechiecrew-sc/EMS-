@@ -63,7 +63,7 @@ def health_check():
 
 
 
-@app.get("/_internal/service-account-email")
+@app.get("/api/diagnostics/service-account-email")
 def service_account_email(
     x_ems_diagnostic_token: str = Header(default="")
 ):
