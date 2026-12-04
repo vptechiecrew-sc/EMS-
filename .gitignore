@@ -41,3 +41,5 @@ build/
 *.log
 
 .git-old/
+.vercel
+.env*

@@ -1,4 +1,10 @@
 import logging
+import os
+import secrets
+
+
+from fastapi import Header, HTTPException
+from config import get_service_account_info
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -55,6 +61,22 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 def health_check():
     return {"status": "ok"}
 
+
+
+@app.get("/_internal/service-account-email")
+def service_account_email(
+    x_ems_diagnostic_token: str = Header(default="")
+):
+    expected = os.environ.get("EMS_DIAGNOSTIC_TOKEN", "")
+
+    if not expected or not secrets.compare_digest(
+        x_ems_diagnostic_token, expected
+    ):
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    info = get_service_account_info()
+
+    return {"client_email": info.get("client_email")}
 
 app.include_router(auth_router.router, prefix="/api/auth")
 app.include_router(employee_router.router)
