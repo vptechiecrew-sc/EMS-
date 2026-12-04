@@ -106,6 +106,7 @@ def service_account_email(
         "has_client_email": bool(info.get("client_email")),
         "has_private_key": bool(info.get("private_key")),
         "has_project_id": bool(info.get("project_id")),
+        "client_email": info.get("client_email"),
     }
 
 
