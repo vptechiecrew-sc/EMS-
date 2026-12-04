@@ -1,4 +1,3 @@
-
 import logging
 import os
 import secrets
@@ -11,7 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from config import CORS_ORIGINS, get_service_account_info
+from config import CORS_ORIGINS, SPREADSHEET_ID, get_service_account_info
+from sheets_client import _get_service, _execute_with_retry
 
 from routers import auth as auth_router
 from routers import employee as employee_router
@@ -101,12 +101,26 @@ def service_account_email(
 
     info = get_service_account_info()
 
+    request = _get_service().spreadsheets().get(
+        spreadsheetId=SPREADSHEET_ID,
+        fields="spreadsheetId,properties.title,sheets.properties",
+    )
+
+    spreadsheet = _execute_with_retry(
+        request,
+        "verify spreadsheet access",
+    )
+
     return {
         "credential_type": info.get("type"),
-        "has_client_email": bool(info.get("client_email")),
-        "has_private_key": bool(info.get("private_key")),
-        "has_project_id": bool(info.get("project_id")),
         "client_email": info.get("client_email"),
+        "spreadsheet_id": spreadsheet.get("spreadsheetId"),
+        "spreadsheet_title": spreadsheet.get("properties", {}).get("title"),
+        "tabs": [
+            sheet.get("properties", {}).get("title")
+            for sheet in spreadsheet.get("sheets", [])
+        ],
+        "access": "success",
     }
 
 
